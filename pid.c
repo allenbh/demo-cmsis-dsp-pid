@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#define PPM_TO_Q15(v) ((int64_t)Q15_MAX * (v) / 1000000)
+
 #define H " %-7s"
 #define L "-------"
 #define F " %7.4f"
@@ -13,8 +15,8 @@ int main(int argc, char **argv)
 {
 	arm_pid_instance_f32 pid_f32 = {};
 	arm_pid_instance_q15 pid_q15 = {};
-	float32_t in_f32, out_f32;
-	q15_t in_q15, out_q15;
+	float32_t in_f32, out_f32 = 0;
+	q15_t in_q15, out_q15 = 0;
 	int i, count = 10;
 
 	if (argc < 5 || argc > 6) {
@@ -38,6 +40,7 @@ int main(int argc, char **argv)
 
 	// ------------------------------------------------
 
+#if 0
 	printf("\n### F32 ###\n\n");
 
 	arm_pid_init_f32(&pid_f32, 1);
@@ -60,6 +63,25 @@ int main(int argc, char **argv)
 		       pid_f32.state[1], pid_f32.state[2]);
 	}
 
+	in_f32 = -in_f32;
+
+	for (i = 0; i < count; ++i) {
+		out_f32 = arm_pid_f32(&pid_f32, in_f32);
+		printf(F F F F F "\n",
+		       in_f32, out_f32, pid_f32.state[0],
+		       pid_f32.state[1], pid_f32.state[2]);
+	}
+
+	in_f32 = 0;
+
+	for (i = 0; i < count; ++i) {
+		out_f32 = arm_pid_f32(&pid_f32, in_f32);
+		printf(F F F F F "\n",
+		       in_f32, out_f32, pid_f32.state[0],
+		       pid_f32.state[1], pid_f32.state[2]);
+	}
+#endif
+
 	// ------------------------------------------------
 
 	printf("\n### Q15 ###\n\n");
@@ -78,7 +100,25 @@ int main(int argc, char **argv)
 	printf(H H H H " %s\n", L, L, L, L, L);
 
 	for (i = 0; i < count; ++i) {
-		out_q15 = arm_pid_q15(&pid_q15, in_q15);
+		out_q15 = arm_pid_q15(&pid_q15, in_q15 - out_q15/2);
+		printf(Q Q Q Q Q "\n",
+		       q(in_q15), q(out_q15), q(pid_q15.state[0]),
+		       q(pid_q15.state[1]), q(pid_q15.state[2]));
+	}
+
+	in_q15 = -(int16_t)in_q15;
+
+	for (i = 0; i < count; ++i) {
+		out_q15 = arm_pid_q15(&pid_q15, in_q15 - out_q15/2);
+		printf(Q Q Q Q Q "\n",
+		       q(in_q15), q(out_q15), q(pid_q15.state[0]),
+		       q(pid_q15.state[1]), q(pid_q15.state[2]));
+	}
+
+	in_q15 = 0;
+
+	for (i = 0; i < count; ++i) {
+		out_q15 = arm_pid_q15(&pid_q15, in_q15 - out_q15/2);
 		printf(Q Q Q Q Q "\n",
 		       q(in_q15), q(out_q15), q(pid_q15.state[0]),
 		       q(pid_q15.state[1]), q(pid_q15.state[2]));
